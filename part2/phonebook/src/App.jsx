@@ -13,7 +13,7 @@ const App = () => {
   const [newContact, setNewContact] = useState(
     {
       name: '',
-      phone: '',
+      number: '',
       id: '',
     }
   );
@@ -45,14 +45,14 @@ const App = () => {
 
     if (existingPerson) {
       if (window.confirm(`${existingPerson.name} is already added to the phonebook, replace the old number with new one?`)) {
-        const updatedPerson = { ...existingPerson, phone: newContact.phone };
+        const updatedPerson = { ...existingPerson, number: newContact.number };
 
         personService.update(existingPerson.id, updatedPerson)
           .then((returnedPerson) => {
             setPersons(persons.map((person) =>
               person.id !== existingPerson.id ? person : returnedPerson
             ));
-            setNewContact({ name: '', phone: '' });
+            setNewContact({ name: '', number: '' });
             showNotification(`Updated phone number for ${existingPerson.name}`, 'success');
           })
           .catch(() => {
@@ -71,13 +71,13 @@ const App = () => {
 
     const newPersonObject = {
       name: newContact.name,
-      phone: newContact.phone,
+      number: newContact.number,
     };
 
     personService.create(newPersonObject)
       .then(returnedPerson => {
         setPersons(persons.concat(returnedPerson));
-        setNewContact({ name: '', phone: '' });
+        setNewContact({ name: '', number: '' });
         showNotification(`Added ${newPersonObject.name}`, 'success')
       });
   };
@@ -89,7 +89,7 @@ const App = () => {
 
   const handleChangePhone = (event) => {
     event.preventDefault();
-    setNewContact({ ...newContact, phone: event.target.value });
+    setNewContact({ ...newContact, number: event.target.value });
   }
 
   const filteredPersons = !searchValue ? persons : persons.filter((person) =>
