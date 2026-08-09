@@ -7,7 +7,7 @@
   "test": "echo \"Error: no test specified\"",
   "dev": "node --watch index.js",
   "start": "node index.js",
-  "build:ui": "rm -rf dist && cd ../../part2/phonebook && npm run build && cp -r dist ../../part3/phonebook_backend"
+  "build:ui": "rm -rf dist && cd ../../part2/phonebook && npm install && npm run build && cp -r dist ../../part3/phonebook_backend"
 },
   "author": "myaminaye",
   "license": "ISC",
