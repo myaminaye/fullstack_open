@@ -1,7 +1,7 @@
-
-const http = require('http')
+require('dotenv').config()
 const express = require('express')
 const morgan = require('morgan')
+const PhoneBook = require('./models/contact')
 
 const app = express()
 
@@ -14,75 +14,55 @@ morgan.token('body', (request) => {
 
 app.use(morgan(':method :url :status :response-time ms :body'))
 
-let persons = [
-  {
-    id: '1',
-    name: 'Arto Hellas',
-    number: '040-123456'
-  },
-  {
-    id: '2',
-    name: 'Ada Lovelace',
-    number: '39-44-5323523'
-  },
-  {
-    id: '3',
-    name: 'Dan Abramov',
-    number: '12-43-234345'
-  },
-  {
-    id: '4',
-    name: 'Mary Poppendieck',
-    number: '39-23-6423122'
-  }
-]
-
-const unknownEndpoint = (request, response) => {
-  response.status(404).send({ error: 'unknown endpoint' })
-}
-
-app.get('/api/persons', (request, response) => {
-  response.json(persons)
+// Get all contacts
+app.get('/api/persons', (request, response, next) => {
+  PhoneBook.find({}).then(contacts => {
+    response.json(contacts)
+  })
+    .catch(error => next(error))
 })
 
-app.get('/info', (request, response) => {
-  const personsCount = persons.length
-  const currentDate = new Date()
+// Get Info
+app.get('/info', (request, response, next) => {
+  PhoneBook.countDocuments({})
+    .then(personsCount => {
+      const currentDate = new Date()
 
-  response.send(`
-    <p>Phonebook has info for ${personsCount} people</p>
-    <p>${currentDate}</p>
-  `)
+      response.send(`
+      <p>Phonebook has info for ${personsCount} people</p>
+      <p>${currentDate}</p>
+    `)
+    })
+    .catch(error => next(error))
 })
 
-app.get('/api/persons/:id', (request, response) => {
-  const id = request.params.id
-  const person = persons.find(p => p.id === id)
-
-  if (person) {
-    response.json(person)
-  } else {
-    response.status(400).end()
-  }
+// Get one contact
+app.get('/api/persons/:id', (request, response, next) => {
+  PhoneBook.findById(request.params.id)
+    .then(contact => {
+      if (contact) {
+        response.json(contact)
+      }
+      else {
+        response.status(404).end();
+      }
+    })
+    .catch(error => next(error))
 })
 
-app.delete('/api/persons/:id', (request, response) => {
+// Delete contact
+app.delete('/api/persons/:id', (request, response, next) => {
   const id = request.params.id
 
-  persons = persons.filter(p => p.id !== id)
-
-  response.status(204).end()
+  PhoneBook.findByIdAndDelete(id)
+    .then(() => {
+      response.status(204).end()
+    })
+    .catch(error => next(error))
 })
 
-const generateId = () => {
-  const maxId = persons.length > 0
-    ? Math.max(...persons.map(n => Number(n.id)))
-    : 0
-
-  return String(maxId + 1)
-}
-
-app.post('/api/persons', (request, response) => {
+// Create new contact
+app.post('/api/persons', (request, response, next) => {
   const body = request.body
 
   if (!body.name) {
@@ -97,30 +77,80 @@ app.post('/api/persons', (request, response) => {
     })
   }
 
-  if (persons.some(p => p.name === body.name)) {
-    return response.status(409).json({
-      error: 'Name must be unique'
-    })
-  }
-
-  const person = {
-    id: generateId(),
+  const contact = new PhoneBook({
     name: body.name,
     number: body.number
-  }
+  })
 
-  persons = persons.concat(person)
-
-  response.json(person)
+  contact.save().then(savedContact => {
+    response.json(savedContact)
+  })
+    .catch(error => next(error))
 })
+
+// Update existing contact
+app.put('/api/persons/:id', (request, response, next) => {
+  const { name, number } = request.body
+
+  PhoneBook.findById(request.params.id)
+    .then(contact => {
+      if (!contact) {
+        return response.status(404).end()
+      }
+
+      contact.name = name
+      contact.number = number
+
+      return contact.save().then((updatedContact) => {
+        response.json(updatedContact)
+      })
+    })
+    .catch(error => next(error))
+})
+
+const unknownEndpoint = (request, response) => {
+  response.status(404).send({ error: 'unknown endpoint' })
+}
 
 app.use(unknownEndpoint)
 
+const errorHandler = (error, request, response, next) => {
+  console.error(error.message)
 
+  if (error.name === 'CastError') {
+    return response.status(400).send({ error: 'malformatted id' })
+  }
+  else if (error.name === 'ValidationError') {
+    return response.status(400).json({ error: error.message })
+  }
 
-const PORT = process.env.PORT || 3001
+  next(error)
+}
+
+app.use(errorHandler)
+
+const PORT = process.env.PORT
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`)
 })
+
+
+// order
+// app.use(express.json())
+// app.use(express.static('dist'))
+
+// // Morgan
+// app.use(morgan(...))
+
+// // Routes
+// app.get(...)
+// app.post(...)
+// app.delete(...)
+
+// // Unknown endpoint
+// app.use(unknownEndpoint)
+
+// // Error handler — ALWAYS LAST
+// app.use(errorHandler)
 
