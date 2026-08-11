@@ -44,7 +44,7 @@ app.get('/api/persons/:id', (request, response, next) => {
         response.json(contact)
       }
       else {
-        response.status(404).end();
+        response.status(404).end()
       }
     })
     .catch(error => next(error))

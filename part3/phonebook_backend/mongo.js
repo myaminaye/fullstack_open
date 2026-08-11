@@ -25,23 +25,23 @@ mongoose.connect(url)
   .then(() => {
     console.log('connected to MongoDB')
 
-    if (process.argv.length == 4) {
-      console.log("Phone book:");
+    if (process.argv.length === 4) {
+      console.log('Phone book:')
       PhoneBook.find({}).then(result => {
         result.forEach(phonebook => {
-          console.log(phonebook.name + " " + phonebook.number)
+          console.log(phonebook.name + ' ' + phonebook.number)
         })
         console.log(`added ${new_name} number ${new_number} to phonebook`)
         mongoose.connection.close()
       })
     }
-    if (process.argv.length == 6) {
+    if (process.argv.length === 6) {
       const contact = new PhoneBook({
         name: new_name,
         number: new_number,
       })
 
-      return contact.save();
+      return contact.save()
     }
 
     // PhoneBook.find({name: 'Peter'}).then(result => {

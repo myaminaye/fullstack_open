@@ -79,7 +79,11 @@ const App = () => {
         setPersons(persons.concat(returnedPerson));
         setNewContact({ name: '', number: '' });
         showNotification(`Added ${newPersonObject.name}`, 'success')
-      });
+      })
+      .catch(error => {
+        console.log("error",error)
+        showNotification(error.response.data.error, 'error')
+      })
   };
 
   const handleChangeName = (event) => {
@@ -111,7 +115,7 @@ const App = () => {
           setPersons((prevPersons) =>
             prevPersons.filter((person) => person.id !== id)
           );
-            showNotification(`Deleted ${aboutToDelete.name}`, 'success')
+          showNotification(`Deleted ${aboutToDelete.name}`, 'success')
         })
         .catch(() => {
           showNotification(
